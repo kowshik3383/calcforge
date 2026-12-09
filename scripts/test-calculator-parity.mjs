@@ -192,6 +192,28 @@ try {
       }));
     }
   }
+  const mobilePriorities = [
+    "featured field-area calculator", "featured flooring calculator",
+    "flooring-pack-calculator", "raised-bed-soil-calculator", "acres-to-hectares-calculator",
+  ];
+  const mobile = await context.newPage();
+  for (const width of [320, 390]) {
+    await mobile.setViewportSize({ width, height: 844 });
+    for (const name of mobilePriorities) {
+      const job = jobs.find(tool => tool.name === name);
+      assert.ok(job, `Missing prioritized calculator: ${name}`);
+      const response = await mobile.goto(next.origin + job.path);
+      assert.equal(response?.status(), 200, `${name} static export`);
+      const form = mobile.locator(job.form);
+      await form.locator("button").first().waitFor();
+      await assertFitsViewport(mobile);
+      await calculate(mobile, job.form, job.result, job.samples[0]);
+      await assertFitsViewport(mobile);
+    }
+  }
+  await mobile.close();
+  console.log(`Verified ${mobilePriorities.length} priority calculator forms at 320px and 390px.`);
+
   let index = 0;
   const results = await Promise.allSettled(Array.from({ length: 4 }, async () => {
     const [oldPage, newPage] = await Promise.all([context.newPage(), context.newPage()]);
