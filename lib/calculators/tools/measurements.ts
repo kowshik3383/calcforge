@@ -136,7 +136,8 @@ export const MEASUREMENT_TOOLS: ToolDef[] = groups.flatMap(([category, rows]) =>
         if (!Number.isFinite(result) || (id !== "flooring-pack-surplus" && result < -1e-12)) {
           return [{ id: "result", label: "Check your measurements", value: "These inputs do not produce a usable result.", badge: "warning" }];
         }
-        return [{ id: "result", label: "Estimated result", value: Number(printable(Math.abs(result) < 1e-12 ? 0 : result)), unit, badge: "success" }];
+        const value = category !== "conversions" && Math.abs(result) < 1e-12 ? 0 : result;
+        return [{ id: "result", label: "Estimated result", value: Number(printable(value)), unit, badge: "success" }];
       },
       examples: [{
         title: fields.map(f => f[0] + ": " + f[2] + (f[1] === "count" ? "" : " " + f[1])).join(" · "),

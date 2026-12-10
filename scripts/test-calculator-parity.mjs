@@ -218,6 +218,28 @@ try {
   }));
   for (const result of results) if (result.status === "rejected") throw result.reason;
   console.log(`Matched ${jobs.length * 3} browser results across ${jobs.length} calculator forms.`);
+
+  const knownExamples = [
+    ["featured field-area calculator", { length: 120, width: 80 }, /^9,600 m² · 0\.96 ha · /],
+    ["featured flooring calculator", { area: 24, coverage: 2.2, waste: 10 }, /^12 packs · 26\.4 m² including waste$/],
+    ["flooring-pack-calculator", { value1: 10, value2: 2, value3: 0 }, /5 · packs/],
+    ["flooring-pack-calculator", { value1: 10.01, value2: 2, value3: 0 }, /6 · packs/],
+    ["raised-bed-soil-calculator", { value1: 2, value2: 1, value3: 25, "purchase-capacity": 40 },
+      /500 · L\s+Bags to buy\s+13\s+Extra soil after rounding to whole bags\s+20 L/],
+    ["acres-to-hectares-calculator", { value1: 1 }, /0\.4046856422 · ha/],
+    ["acres-to-hectares-calculator", { value1: 0 }, /0 · ha/],
+    ["acres-to-hectares-calculator", { value1: 1e-12 }, /4\.046856422e-13 · ha/],
+  ];
+  const examplesPage = await context.newPage();
+  for (const [name, values, expected] of knownExamples) {
+    const { path, form, result } = jobs.find(tool => tool.name === name);
+    await examplesPage.goto(next.origin + path);
+    await examplesPage.locator(form + " button").waitFor();
+    assert.match(await calculate(examplesPage, form, result, values), expected,
+      `${name} ${JSON.stringify(values)}`);
+  }
+  await examplesPage.close();
+  console.log(`Verified ${knownExamples.length} priority calculator examples against expected units and results.`);
 } finally {
   await browser?.close();
   legacy?.server.close();
